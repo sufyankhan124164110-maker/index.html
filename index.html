@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blox Fruits Trade Calculator | Pro Edition</title>
+    <style>
+        :root {
+            --bg-deep: #0a0b10;
+            --panel-bg: rgba(20, 22, 35, 0.7);
+            --accent-cyan: #00f2ff;
+            --accent-purple: #9d00ff;
+            --accent-green: #00ff88;
+            --accent-red: #ff3c3c;
+            --accent-yellow: #ffcc00;
+            --text-main: #ffffff;
+            --text-dim: #a0a0b0;
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --neon-shadow: 0 0 15px rgba(0, 242, 255, 0.3);
+            --transition: 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-deep);
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(157, 0, 255, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(0, 242, 255, 0.1) 0%, transparent 40%);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--accent-purple); border-radius: 10px; }
+
+        /* Background Animation */
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Layout */
+        #app {
+            width: 100%;
+            max-width: 1200px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0 20px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            background: linear-gradient(to right, var(--accent-cyan), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(157, 0, 255, 0.5));
+        }
+
+        /* Verdict Section */
+        #verdict-container {
+            width: 100%;
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 30px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: var(--transition);
+        }
+
+        .verdict-title { font-size: 0.9rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 2px; }
+        .verdict-status { font-size: 2.5rem; font-weight: 900; text-transform: uppercase; }
+        .verdict-diff { font-size: 1.1rem; font-weight: 500; font-family: monospace; }
+
+        .verdict-win { color: var(--accent-green); text-shadow: 0 0 20px rgba(0, 255, 136, 0.4); border-color: var(--accent-green); }
+        .verdict-loss { color: var(--accent-red); text-shadow: 0 0 20px rgba(255, 60, 60, 0.4); border-color: var(--accent-red); }
+        .verdict-fair { color: var(--accent-yellow); text-shadow: 0 0 20px rgba(255, 204, 0, 0.4); border-color: var(--accent-yellow); }
+
+        /* Trade Grid */
+        .trade-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 850px) {
+            .trade-columns { grid-template-columns: 1fr; }
+        }
+
+        .trade-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-height: 400px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 15px;
+        }
+
+        .panel-label { font-size: 1.2rem; font-weight: 700; color: var(--text-dim); }
+        .panel-value { font-family: monospace; font-size: 1.2rem; color: var(--accent-cyan); }
+
+        .slot-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 12px;
+            flex-grow: 1;
+        }
+
+        /* Fruit Cards */
+        .fruit-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition);
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        .fruit-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent-cyan);
+            box-shadow: var(--neon-shadow);
+        }
+
+        .fruit-icon { font-size: 2.5rem; margin-bottom: 5px; }
+        .fruit-name { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+        .fruit-val { font-size: 0.75rem; color: var(--text-dim); font-family: monospace; }
+        
+        .stack-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--accent-purple);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 20px;
+            box-shadow: 0 0 10px rgba(157, 0, 255, 0.5);
+        }
+
+        .add-btn {
+            background: transparent;
+            border: 2px dashed var(--glass-border);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: var(--transition);
+            min-height: 120px;
+        }
+
+        .add-btn:hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+            background: rgba(0, 242, 255, 0.05);
+        }
+
+        /* Modal */
+        #modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        #modal-content {
+            background: #151722;
+            width: 100%;
+            max-width: 700px;
+            max-height: 80vh;
+            border-radius: 24px;
+            border: 1px solid var(--accent-purple);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            box-shadow: 0 0 50px rgba(157, 0, 255, 0.2);
+            animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes modalPop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .search-bar {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 15px 20px;
+            color: white;
+            font-size: 1rem;
+            width: 100%;
+            margin-bottom: 20px;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .search-bar:focus { border-color: var(--accent-cyan); box-shadow: var(--neon-shadow); }
+
+        .modal-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .modal-item {
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid transparent;
+        }
+
+        .modal-item:hover {
+            background: rgba(157, 0, 255, 0.1);
+            border-color: var(--accent-purple);
+            transform: scale(1.05);
+        }
+
+        .close-modal {
+            margin-top: 20px;
+            padding: 12px;
+            background: linear-gradient(to right, var(--accent-purple), #6a00ff);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Utilities */
+        .ripple {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ripple:after {
+            content: "";
+            background: rgba(255, 255, 255, 0.3);
+            display: block;
+            position: absolute;
+            border-radius: 50%;
+            padding-top: 240%;
+            padding-left: 240%;
+            margin-left: -120%;
+            margin-top: -120%;
+            opacity: 0;
+            transition: all 0.8s;
+        }
+
+        .ripple:active:after {
+            padding-top: 0;
+            padding-left: 0;
+            margin-left: 0;
+            margin-top: 0;
+            opacity: 1;
+            transition: 0s;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <h1>Blox Trade AI</h1>
+    </header>
+
+    <div id="verdict-container">
+        <!-- Rendered by JS -->
+    </div>
+
+    <div class="trade-columns">
+        <div class="trade-panel" id="give-panel">
+            <!-- Rendered by JS -->
+        </div>
+
+        <div class="trade-panel" id="get-panel">
+            <!-- Rendered by JS -->
+        </div>
+    </div>
+</div>
+
+<div id="modal-overlay">
+    <div id="modal-content">
+        <input type="text" class="search-bar" placeholder="Search Fruit Name..." id="search-input">
+        <div class="modal-list" id="modal-list">
+            <!-- Rendered by JS -->
+        </div>
+        <button class="close-modal" id="close-modal-btn">Close Market</button>
+    </div>
+</div>
+
+<script>
+    /** 
+     * DB AND CORE DATA
+     */
+    const FRUIT_DB = {
+        "Dragon West": { val: 3240000000, icon: "🐲" },
+        "Dragon East": { val: 2750000000, icon: "🐲" },
+        "Meme": { val: 1350000000, icon: "🤡" },
+        "Kitsune": { val: 540000000, icon: "🦊" },
+        "Control": { val: 162000000, icon: "🎮" },
+        "Tiger": { val: 146250000, icon: "🐯" },
+        "Yeti": { val: 137250000, icon: "❄️" },
+        "Lightning": { val: 91850000, icon: "⚡" },
+        "Gas": { val: 72000000, icon: "💨" },
+        "Dough": { val: 29400000, icon: "🍞" },
+        "T-Rex": { val: 19440000, icon: "🦖" },
+        "Pain": { val: 15000000, icon: "💀" },
+        "Gravity": { val: 15000000, icon: "🌌" },
+        "Venom": { val: 10000000, icon: "☠️" },
+        "Buddha": { val: 10000000, icon: "🧘" },
+        "Portal": { val: 10000000, icon: "🌀" },
+        "Spirit": { val: 10000000, icon: "👻" },
+        "Mammoth": { val: 9720000, icon: "🦣" },
+        "Shadow": { val: 6500000, icon: "🌑" },
+        "Blizzard": { val: 5000000, icon: "🌨️" },
+        "Phoenix": { val: 2750000, icon: "🔥" },
+        "Sound": { val: 2500000, icon: "🔊" },
+        "Spider": { val: 1500000, icon: "🕷️" },
+        "Love": { val: 1500000, icon: "❤️" },
+        "Magma": { val: 1150000, icon: "🌋" },
+        "Quake": { val: 1000000, icon: "🫨" },
+        "Diamond": { val: 999940, icon: "💎" },
+        "Light": { val: 799890, icon: "✨" },
+        "Ghost": { val: 799860, icon: "👻" },
+        "Rubber": { val: 699840, icon: "🎈" },
+        "Ice": { val: 549980, icon: "🧊" },
+        "Sand": { val: 420000, icon: "🏜️" },
+        "Dark": { val: 400000, icon: "🕶️" },
+        "Flame": { val: 250000, icon: "🔥" },
+        "Spike": { val: 180000, icon: "🌵" },
+        "Smoke": { val: 100000, icon: "🌬️" },
+        "Bomb": { val: 80000, icon: "💣" },
+        "Spring": { val: 60000, icon: "➰" },
+        "Blade": { val: 50000, icon: "🔪" },
+        "Spin": { val: 7500, icon: "🌀" },
+        "Rocket": { val: 5000, icon: "🚀" }
+    };
+
+    /**
+     * STATE ENGINE
+     */
+    let state = {
+        give: {}, // { fruitName: count }
+        get: {},
+        isModalOpen: false,
+        modalTarget: 'give', // 'give' or 'get'
+        searchQuery: ''
+    };
+
+    function updateState(newState) {
+        state = { ...state, ...newState };
+        render();
+    }
+
+    /**
+     * LOGIC
+     */
+    function formatNumber(num) {
+        if (num >= 1000000000) return (num / 1000000000).toFixed(2) + 'B';
+        if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+        return num.toLocaleString();
+    }
+
+    function calculateTotal(side) {
+        return Object.entries(state[side]).reduce((sum, [name, count]) => {
+            return sum + (FRUIT_DB[name].val * count);
+        }, 0);
+    }
+
+    function addToTrade(side, fruitName) {
+        const currentCount = state[side][fruitName] || 0;
+        if (currentCount < 4) {
+            const sideData = { ...state[side] };
+            sideData[fruitName] = currentCount + 1;
+            updateState({ [side]: sideData });
+        }
+    }
+
+    function removeFromTrade(side, fruitName) {
+        const sideData = { ...state[side] };
+        if (sideData[fruitName] > 1) {
+            sideData[fruitName] -= 1;
+        } else {
+            delete sideData[fruitName];
+        }
+        updateState({ [side]: sideData });
+    }
+
+    /**
+     * RENDERER
+     */
+    function render() {
+        // 1. Render Verdict
+        const giveTotal = calculateTotal('give');
+        const getTotal = calculateTotal('get');
+        const diff = getTotal - giveTotal;
+        const verdictContainer = document.getElementById('verdict-container');
+        
+        let status = "EVEN TRADE";
+        let statusClass = "verdict-fair";
+        
+        // Logical threshold for a "Win/Loss/Fair"
+        // 10% tolerance for Fair
+        const margin = giveTotal * 0.1;
+
+        if (giveTotal === 0 && getTotal === 0) {
+            status = "ADD FRUITS";
+            statusClass = "verdict-fair";
+        } else if (getTotal > giveTotal + margin) {
+            status = "HUGE WIN";
+            statusClass = "verdict-win";
+        } else if (getTotal < giveTotal - margin) {
+            status = "LUCY LOSS";
+            statusClass = "verdict-loss";
+        } else {
+            status = "FAIR TRADE";
+            statusClass = "verdict-fair";
+        }
+
+        verdictContainer.className = '';
+        verdictContainer.classList.add(statusClass);
+        verdictContainer.innerHTML = `
+            <div class="verdict-title">Trade Analysis</div>
+            <div class="verdict-status">${status}</div>
+            <div class="verdict-diff">${diff >= 0 ? '+' : ''}${formatNumber(diff)} Difference</div>
+        `;
+
+        // 2. Render Panels
+        renderPanel('give');
+        renderPanel('get');
+
+        // 3. Render Modal
+        const modalOverlay = document.getElementById('modal-overlay');
+        modalOverlay.style.display = state.isModalOpen ? 'flex' : 'none';
+        
+        if (state.isModalOpen) {
+            const modalList = document.getElementById('modal-list');
+            modalList.innerHTML = '';
+            
+            Object.entries(FRUIT_DB)
+                .filter(([name]) => name.toLowerCase().includes(state.searchQuery.toLowerCase()))
+                .forEach(([name, data]) => {
+                    const item = document.createElement('div');
+                    item.className = 'modal-item';
+                    item.innerHTML = `
+                        <div class="fruit-icon">${data.icon}</div>
+                        <div class="fruit-name">${name}</div>
+                        <div class="fruit-val">${formatNumber(data.val)}</div>
+                    `;
+                    item.onclick = () => {
+                        addToTrade(state.modalTarget, name);
+                    };
+                    modalList.appendChild(item);
+                });
+        }
+    }
+
+    function renderPanel(side) {
+        const container = document.getElementById(`${side}-panel`);
+        const total = calculateTotal(side);
+        
+        container.innerHTML = `
+            <div class="panel-header">
+                <div class="panel-label">${side === 'give' ? 'YOU GIVE' : 'YOU GET'}</div>
+                <div class="panel-value">${formatNumber(total)}</div>
+            </div>
+            <div class="slot-container" id="${side}-slots"></div>
+        `;
+
+        const slotContainer = container.querySelector('.slot-container');
+
+        // Add Fruit Cards
+        Object.entries(state[side]).forEach(([name, count]) => {
+            const card = document.createElement('div');
+            card.className = 'fruit-card';
+            card.innerHTML = `
+                <div class="stack-badge">x${count}</div>
+                <div class="fruit-icon">${FRUIT_DB[name].icon}</div>
+                <div class="fruit-name">${name}</div>
+                <div class="fruit-val">${formatNumber(FRUIT_DB[name].val * count)}</div>
+            `;
+            card.onclick = () => removeFromTrade(side, name);
+            slotContainer.appendChild(card);
+        });
+
+        // Add "Add Button" if under 4 unique fruits or logic permits
+        if (Object.keys(state[side]).length < 12) {
+            const addBtn = document.createElement('div');
+            addBtn.className = 'add-btn ripple';
+            addBtn.innerHTML = '+';
+            addBtn.onclick = () => updateState({ isModalOpen: true, modalTarget: side, searchQuery: '' });
+            slotContainer.appendChild(addBtn);
+        }
+    }
+
+    /**
+     * INITIALIZATION & EVENTS
+     */
+    document.getElementById('close-modal-btn').onclick = () => updateState({ isModalOpen: false });
+    
+    document.getElementById('search-input').oninput = (e) => {
+        state.searchQuery = e.target.value;
+        render(); // Local update for search performance
+    };
+
+    // Close modal on click outside content
+    document.getElementById('modal-overlay').onclick = (e) => {
+        if (e.target.id === 'modal-overlay') updateState({ isModalOpen: false });
+    };
+
+    // Global Key Esc to close modal
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') updateState({ isModalOpen: false });
+    });
+
+    // Boot app
+    render();
+
+</script>
+</body>
+</html>
